@@ -5,7 +5,7 @@ from utils.notion.property_formatting import *
 import pandas as pd
 
 def build_notion_relation_page(
-    keychain,mal_records, steam_records, relation_names):
+    keychain,relation_name,mal_records=None,steam_records=None):
     """
     Builds a Notion page with relations to the MyAnimeList and raw playtime 
     databases.
@@ -28,23 +28,22 @@ def build_notion_relation_page(
         }
     }
     
-    if len(mal_records) > 0:
+    if (mal_records) and len(mal_records) > 0:
         update_data[
             'properties'][
                 'MyAnimeList Records'] = format_notion_multi_relation(
                     mal_records)
     
-    if len(steam_records) > 0:
+    if (steam_records) and len(steam_records) > 0:
         update_data[
             'properties'][
                 'Raw Playtime'] = format_notion_multi_relation(
                     steam_records)
 
-    if len(relation_names) > 0:
+    if len(relation_name) > 0:
         update_data[
             'properties'][
-                'Relation Names'] = format_notion_multi_select(
-                    relation_names)
+                'Relation Name'] = format_notion_select(relation_name)
     
     return update_data
 
@@ -79,42 +78,44 @@ def push_daily_media_consumption_to_notion(**kwargs):
     headers = get_notion_header_scalable(
         notion_token=keychain['NOTION_TOKEN'])
     
-    mal_records = [
-        p.get('id') 
-        for p in get_recent_pages(
-            headers=headers,
-            dbid=keychain['NOTION_MAL_RECORDS_DBID'],
-            extra_filters=[
-                {
-                    "property": "Daily Media Consumption",
-                    "relation": {"is_empty": True},
-                }
-            ],
-        )
-    ]
-    
-    steam_records = [
-        p.get('id') 
-        for p in get_recent_pages(
-            headers=headers,
-            dbid=keychain['NOTION_RAW_PLAYTIME_DBID'],
-            extra_filters=[
-                {
-                    "property": "Daily Media Consumption",
-                    "relation": {"is_empty": True},
-                }
-            ],
-        )
-    ]
-    
     payload = build_notion_relation_page(
         keychain=keychain,
-        mal_records=mal_records,
-        steam_records=steam_records,
-        relation_names=['Raw Playtime','MyAnimeList Records']
+        mal_records=[
+            p.get('id') 
+            for p in get_recent_pages(
+                headers=headers,
+                dbid=keychain['NOTION_MAL_RECORDS_DBID'],
+                extra_filters=[
+                    {
+                        "property": "Daily Media Consumption",
+                        "relation": {"is_empty": True},
+                    }
+                ],
+            )
+        ],
+        relation_name='MyAnimeList Records'
     )
-    
     if dry_run:
         print(f"Dry Run:\n{json.dumps(payload, indent=4)}")
-    
+    new_entry_to_notion_database(headers=headers, data=payload)
+
+    payload = build_notion_relation_page(
+        keychain=keychain,
+        mal_records=[
+            p.get('id') 
+            for p in get_recent_pages(
+                headers=headers,
+                dbid=keychain['NOTION_RAW_PLAYTIME_DBID'],
+                extra_filters=[
+                    {
+                        "property": "Daily Media Consumption",
+                        "relation": {"is_empty": True},
+                    }
+                ],
+            )
+        ],
+        relation_name='Raw Playtime'
+    )
+    if dry_run:
+        print(f"Dry Run:\n{json.dumps(payload, indent=4)}")
     new_entry_to_notion_database(headers=headers, data=payload)
