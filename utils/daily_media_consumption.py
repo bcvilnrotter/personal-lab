@@ -1,3 +1,4 @@
+import json
 from utils.basic_functions import *
 from utils.notion.basic_functions import *
 from utils.notion.database_functions import *
@@ -5,7 +6,12 @@ from utils.notion.property_formatting import *
 import pandas as pd
 
 def build_notion_relation_page(
-    keychain,relation_name,mal_records=None,steam_records=None):
+        keychain,
+        relation_name,
+        other_records=None,
+        mal_records=None,
+        steam_records=None,
+    ):
     """
     Builds a Notion page with relations to the MyAnimeList and raw playtime 
     databases.
@@ -13,6 +19,7 @@ def build_notion_relation_page(
     Returns:
         dict: A dictionary representing the Notion page with relations.
     """
+    timestamp = pd.Timestamp.now().strftime('%Y-%m-%d')
     update_data = {
         "parent": {
             "database_id": keychain['DAILY_MEDIA_CONSUMPTION_DBID'],
@@ -21,7 +28,7 @@ def build_notion_relation_page(
             'Name': {
                 'title': [{
                         'text': {
-                            'content': f"{pd.Timestamp.now().strftime('%Y-%m-%d')}"
+                            'content': f"{timestamp} {relation_name}"
                         }
                 }]
             }
@@ -39,6 +46,12 @@ def build_notion_relation_page(
             'properties'][
                 'Raw Playtime'] = format_notion_multi_relation(
                     steam_records)
+    
+    if (other_records) and len(other_records) > 0:
+        update_data[
+            'properties'][
+                'Non-Primary Relations'] = format_notion_multi_relation(
+                    other_records)
 
     if len(relation_name) > 0:
         update_data[
@@ -78,44 +91,51 @@ def push_daily_media_consumption_to_notion(**kwargs):
     headers = get_notion_header_scalable(
         notion_token=keychain['NOTION_TOKEN'])
     
-    payload = build_notion_relation_page(
-        keychain=keychain,
-        mal_records=[
-            p.get('id') 
-            for p in get_recent_pages(
-                headers=headers,
-                dbid=keychain['NOTION_MAL_RECORDS_DBID'],
-                extra_filters=[
-                    {
-                        "property": "Daily Media Consumption",
-                        "relation": {"is_empty": True},
-                    }
-                ],
-            )
-        ],
-        relation_name='MyAnimeList Records'
-    )
+    daily_records = {
+        "MyAnimeList Records":get_recent_pages(
+            headers=headers,
+            dbid=keychain['NOTION_MAL_RECORDS_DBID'],
+            extra_filters=[
+                {
+                    "property": "Daily Media Consumption",
+                    "relation": {"is_empty": True},
+                }
+            ],
+        ),
+        "Raw Playtime":get_recent_pages(
+            headers=headers,
+            dbid=keychain['NOTION_RAW_PLAYTIME_DBID'],
+            extra_filters=[
+                {
+                    "property": "Daily Media Consumption",
+                    "relation": {"is_empty": True},
+                }
+            ],
+        )
+    }
+    
+    other_records = []
     if dry_run:
-        print(f"Dry Run:\n{json.dumps(payload, indent=4)}")
-    new_entry_to_notion_database(headers=headers, data=payload)
-
-    payload = build_notion_relation_page(
-        keychain=keychain,
-        mal_records=[
-            p.get('id') 
-            for p in get_recent_pages(
-                headers=headers,
-                dbid=keychain['NOTION_RAW_PLAYTIME_DBID'],
-                extra_filters=[
-                    {
-                        "property": "Daily Media Consumption",
-                        "relation": {"is_empty": True},
-                    }
-                ],
+        print(f"Dry Run:\n{json.dumps(daily_records, indent=4)}")
+    else:
+        for record_type, records in daily_records.items():
+            other_records.append(
+                new_entry_to_notion_database(
+                    headers=headers,
+                    data=build_notion_relation_page(
+                        keychain=keychain,
+                        relation_name=record_type,
+                        other_records=other_records,
+                        mal_records=[
+                            p.get('id') 
+                            for p in records
+                            if record_type == "MyAnimeList Records"
+                        ] if record_type == "MyAnimeList Records" else None,
+                        steam_records=[
+                            p.get('id') 
+                            for p in records
+                            if record_type == "Raw Playtime"
+                        ] if record_type == "Raw Playtime" else None,
+                    )
+                )
             )
-        ],
-        relation_name='Raw Playtime'
-    )
-    if dry_run:
-        print(f"Dry Run:\n{json.dumps(payload, indent=4)}")
-    new_entry_to_notion_database(headers=headers, data=payload)

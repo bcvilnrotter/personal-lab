@@ -283,7 +283,7 @@ def new_entry_to_notion_database(headers, data):
         response.raise_for_status()
 
         print("... Created new page in Notion.")
-        return response
+        return response.json()["id"]
 
     except httpx.HTTPStatusError as exc:
         print(
