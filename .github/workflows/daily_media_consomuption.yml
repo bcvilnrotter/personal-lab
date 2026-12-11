@@ -1,0 +1,31 @@
+name: Daily Media Consuomption to Notion
+
+on:
+    schedule:
+        - cron: "0 23 * * *"
+    workflow_dispatch:
+
+jobs:
+    add_daily_media_consumption_records:
+        runs-on: ubuntu-latest
+
+        steps:
+            - name: Checkout repository
+              uses: actions/checkout@v4
+            
+            - name: Setup Python
+              uses: actions/setup-python@v4
+              with:
+                python-version: "3.11"
+            
+            - name: Install dependencies
+              run: pip install -r requirements.txt
+
+            - name: Run MAL Records Script
+              env:
+                NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
+                NOTION_MAL_RECORDS_DBID: ${{ secrets.NOTION_MAL_RECORDS_DBID }}
+                NOTION_RAW_PLAYTIME_DBID: ${{ secrets.NOTION_RAW_PLAYTIME_DBID }}
+                DAILY_MEDIA_CONSUMPTION_DB_URI: ${{ secrets.DAILY_MEDIA_CONSUMPTION_DB_URI }}
+              run:
+                python add_daily_media_consumption.py
