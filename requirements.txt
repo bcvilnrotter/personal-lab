@@ -36,3 +36,4 @@ tzdata==2025.3
 url-normalize==2.2.1
 urllib3==2.6.3
 zipp==3.23.0
+httpx
