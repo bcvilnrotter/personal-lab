@@ -52,7 +52,7 @@ def _create_notion_page_id(headers, data):
     if response is None:
         return None
     try:
-        return response.json().get('id')
+        return response
     except ValueError:
         return None
 
