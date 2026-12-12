@@ -337,7 +337,6 @@ def upload_2week_playtime_to_notion_database(
                 key_chain[steam_page_id],
                 headers,
                 format_2week_playtime_to_notion_data(key_chain[raw_playtime_dbid],record))
-            response = new_entry_to_notion_database(headers,payload)
-            response.raise_for_status()            
+            response = new_entry_to_notion_database(headers,payload)           
         except requests.exceptions.HTTPError as err:
             print(f"{payload}: {err}")
