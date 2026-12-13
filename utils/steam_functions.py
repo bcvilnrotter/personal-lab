@@ -187,7 +187,7 @@ def adjust_notion_video_game_stat_data(video_game_stats_dbid,institutions_dbid,p
         else:
             format_data['properties']['Video Game Stats'] = format_notion_single_relation(new_entry_to_notion_database(
                 headers,format_video_game_stats_page(
-                    video_game_stats_dbid,institutions_dbid,headers,appid,title,game_data_response)).json().get('id'))
+                    video_game_stats_dbid,institutions_dbid,headers,appid,title,game_data_response)))
     else:
         print(f' ... Video Game page data for {title} not found.')
     
