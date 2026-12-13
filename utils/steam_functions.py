@@ -77,7 +77,7 @@ def format_video_game_stats_page(video_game_stats_dbid,institutions_dbid,headers
                             "Name": {"title": [{"text": {"content":item}}]}
                         }
                     })
-                    list_items.append(new_page.json()['id'])
+                    list_items.append(new_page)
         return list_items
     
     properties_data['Publishers'] = format_notion_multi_relation(
