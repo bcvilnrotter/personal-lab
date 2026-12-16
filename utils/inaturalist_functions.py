@@ -114,7 +114,7 @@ def wrap_full_new_observation_page(headers,obs,tax_dbid):
             "Name": {"title": [{"text": {"content": obs_taxon_name }}]}
             }
         })
-        obs['properties']['iNaturalist Dictionary'] = format_notion_single_relation(new_taxa_page.json()['id'])
+        obs['properties']['iNaturalist Dictionary'] = format_notion_single_relation(new_taxa_page)
     return obs
 
 def get_full_new_observation_page(headers,obs,obs_dbid,tax_dbid):
