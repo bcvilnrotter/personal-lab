@@ -44,7 +44,7 @@ jobs:
               run:
                 python add_2week_playtime.py
                 
-            - name: Run MAL Records Script
+            - name: Run Daily Media Consumption Script
               env:
                 NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
                 NOTION_MAL_RECORDS_DBID: ${{ secrets.NOTION_MAL_RECORDS_DBID }}
